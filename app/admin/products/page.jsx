@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import api from "../../lib/api";
+import { downloadCsvFile, productsToCsv } from "../../lib/csv";
+import ProductCsvImportModal from "../components/ProductCsvImportModal";
 import {
   FiPlus,
   FiEdit2,
@@ -16,6 +18,8 @@ import {
   FiStar,
   FiLink,
   FiGrid,
+  FiDownload,
+  FiUpload,
 } from "react-icons/fi";
 
 // Curated aesthetic skincare image gallery presets
@@ -129,6 +133,8 @@ const AdminProducts = () => {
 
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
@@ -190,7 +196,7 @@ const AdminProducts = () => {
   const fetchData = async () => {
     try {
       const [prodRes, catRes] = await Promise.all([
-        api.get("/products?limit=100"),
+        api.get("/products?limit=500"),
         api.get("/categories"),
       ]);
 
@@ -631,13 +637,58 @@ const AdminProducts = () => {
           </h1>
         </div>
 
-        <button
-          onClick={openAddModal}
-          className="flex items-center gap-2 px-5 py-2.5 bg-skin-charcoal hover:bg-skin-terracotta text-white rounded-xl text-xs uppercase tracking-wider font-bold transition shadow-md self-start"
-        >
-          <FiPlus size={16} />
-          <span>Add New Product</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={async () => {
+              if (exportingCsv) return;
+              setExportingCsv(true);
+              const dateStamp = new Date().toISOString().slice(0, 10);
+              const filename = `skinaura-products-${dateStamp}.csv`;
+              try {
+                const params = {};
+                if (selectedCategory !== "all") params.category = selectedCategory;
+                if (statusFilter === "top-selling") params.isTopSelling = true;
+                if (statusFilter === "featured") params.isFeatured = true;
+                if (searchTerm.trim()) params.search = searchTerm.trim();
+
+                const res = await api.get("/products/export/csv", {
+                  params,
+                  responseType: "blob",
+                });
+                const text = await res.data.text();
+                downloadCsvFile(text, filename);
+              } catch (err) {
+                console.warn("Server CSV export failed, falling back to current table rows:", err);
+                downloadCsvFile(productsToCsv(filteredProducts), filename);
+              } finally {
+                setExportingCsv(false);
+              }
+            }}
+            disabled={exportingCsv}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-skin-sand hover:border-skin-terracotta text-skin-charcoal hover:text-skin-terracotta rounded-xl text-xs uppercase tracking-wider font-bold transition shadow-xs disabled:opacity-50 cursor-pointer"
+          >
+            <FiDownload size={15} />
+            <span>{exportingCsv ? "Exporting..." : "Export CSV"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCsvModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-skin-cream/60 border border-skin-sand hover:border-skin-terracotta text-skin-charcoal hover:text-skin-terracotta rounded-xl text-xs uppercase tracking-wider font-bold transition shadow-xs cursor-pointer"
+          >
+            <FiUpload size={15} />
+            <span>Import CSV</span>
+          </button>
+
+          <button
+            onClick={openAddModal}
+            className="flex items-center gap-2 px-5 py-2.5 bg-skin-charcoal hover:bg-skin-terracotta text-white rounded-xl text-xs uppercase tracking-wider font-bold transition shadow-md cursor-pointer"
+          >
+            <FiPlus size={16} />
+            <span>Add New Product</span>
+          </button>
+        </div>
       </div>
 
       {/* Filters Bar */}
@@ -1469,6 +1520,13 @@ const AdminProducts = () => {
           </div>
         </div>
       )}
+
+      {/* CSV BULK IMPORT MODAL */}
+      <ProductCsvImportModal
+        isOpen={csvModalOpen}
+        onClose={() => setCsvModalOpen(false)}
+        onImportSuccess={fetchData}
+      />
     </div>
   );
 };

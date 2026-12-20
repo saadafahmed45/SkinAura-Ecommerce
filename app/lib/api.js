@@ -1,5 +1,7 @@
 import axios from "axios";
 
+const PRODUCTION_API_URL = "https://skin-aura-server.vercel.app/api";
+
 // Determine appropriate base URL depending on environment
 export const getApiBaseURL = () => {
   // 1. Explicitly configured environment variable
@@ -58,15 +60,45 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor for handling errors globally
+// Response interceptor for handling errors globally (with automatic fallback if local server is offline)
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error?.config;
+    const isNetworkFailure =
+      !error?.response &&
+      (error?.code === "ERR_NETWORK" ||
+        error?.code === "ECONNREFUSED" ||
+        error?.message === "Network Error");
+
+    const baseUrl = config?.baseURL || api.defaults.baseURL || "";
+    const isLocalBase =
+      baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1");
+
+    if (
+      isNetworkFailure &&
+      isLocalBase &&
+      config &&
+      !config._retriedWithFallback
+    ) {
+      config._retriedWithFallback = true;
+      config.baseURL = PRODUCTION_API_URL;
+      return api.request(config);
+    }
+
     const message =
-      error.response?.data?.message ||
-      error.message ||
+      error?.response?.data?.message ||
+      (isNetworkFailure
+        ? "Cannot reach the API server. Please ensure the backend server is running."
+        : error?.message) ||
       "An unexpected network error occurred.";
-    return Promise.reject({ ...error, customMessage: message });
+
+    if (error && typeof error === "object") {
+      error.customMessage = message;
+      return Promise.reject(error);
+    }
+
+    return Promise.reject(new Error(message));
   }
 );
 

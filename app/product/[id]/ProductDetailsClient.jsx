@@ -523,12 +523,12 @@ export default function ProductDetailsClient({ product, relatedProducts = [] }) 
                   {addedSuccess ? (
                     <>
                       <FiCheck size={16} className="text-emerald-400" />
-                      <span>Added to Ritual</span>
+                      <span>Added to Cart</span>
                     </>
                   ) : (
                     <>
                       <FiShoppingBag size={15} />
-                      <span>Add to Ritual</span>
+                      <span>Add to Cart</span>
                     </>
                   )}
                 </button>
@@ -544,7 +544,7 @@ export default function ProductDetailsClient({ product, relatedProducts = [] }) 
                       : "border-skin-sand text-skin-charcoal/30 cursor-not-allowed"
                   }`}
                 >
-                  Instant Checkout
+                  Buy Now
                 </button>
               </div>
             </div>
@@ -929,7 +929,7 @@ export default function ProductDetailsClient({ product, relatedProducts = [] }) 
               : "bg-skin-sand text-skin-charcoal/40"
           }`}
         >
-          {addedSuccess ? "Added!" : "Add to Ritual"}
+          {addedSuccess ? "Added!" : "Add to Cart"}
         </button>
       </div>
     </div>

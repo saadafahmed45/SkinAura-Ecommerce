@@ -77,24 +77,28 @@ export const CartProvider = ({ children }) => {
 
       updateLocalStorage(copy);
 
-      Swal.fire({
-        title: "Added to cart!",
-        icon: "success",
-        showCancelButton: true,
-        confirmButtonText: "Go to cart",
-        cancelButtonText: "Continue shopping",
-      }).then((res) => res.isConfirmed && router.push("/cart"));
+      if (!silent) {
+        Swal.fire({
+          title: "Added to cart!",
+          icon: "success",
+          showCancelButton: true,
+          confirmButtonText: "Go to cart",
+          cancelButtonText: "Continue shopping",
+        }).then((res) => res.isConfirmed && router.push("/cart"));
+      }
     } else {
       const newQty = Number(copy[index].quantity || 1) + addQty;
       copy[index] = { ...copy[index], price, quantity: newQty, totalPrice: price * newQty };
       updateLocalStorage(copy);
-      Swal.fire({
-        title: "Cart Updated!",
-        icon: "success",
-        showCancelButton: true,
-        confirmButtonText: "Go to cart",
-        cancelButtonText: "Keep shopping",
-      }).then((res) => res.isConfirmed && router.push("/cart"));
+      if (!silent) {
+        Swal.fire({
+          title: "Cart Updated!",
+          icon: "success",
+          showCancelButton: true,
+          confirmButtonText: "Go to cart",
+          cancelButtonText: "Keep shopping",
+        }).then((res) => res.isConfirmed && router.push("/cart"));
+      }
     }
   };
 

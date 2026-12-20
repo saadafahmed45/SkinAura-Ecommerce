@@ -65,6 +65,7 @@ export default function AdminLoginPage() {
     } catch (err) {
       setError(
         err?.response?.data?.message ||
+          err?.customMessage ||
           err?.message ||
           "Authentication failed. Please verify your credentials."
       );
@@ -92,7 +93,7 @@ export default function AdminLoginPage() {
 
       router.replace("/admin");
     } catch (err) {
-      setError(err?.message || "Google authentication failed.");
+      setError(err?.customMessage || err?.message || "Google authentication failed.");
     } finally {
       setGoogleLoading(false);
     }
